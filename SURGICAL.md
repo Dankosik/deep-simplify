@@ -1,40 +1,44 @@
 # Surgical Execution & Verification
 
-Read this file only when entering Surgical mode (after completing Steps 1–3 of [`SKILL.md`](SKILL.md), and after user confirmation for broad targets). Uses the vocabulary and Removal Hazards defined in `SKILL.md`.
+Loaded only in Surgical mode (after Steps 1–3 of [`SKILL.md`](SKILL.md), and user confirmation for broad targets). Shares `SKILL.md`'s vocabulary, Proposal boundaries, and Removal Hazards.
 
 ## 1. Baseline, contract snapshot & characterization-first
 
-Complete before making any production edit:
+Complete before any production edit:
 
-- For non-trivial seams, state the current external contract in 2–4 lines (inputs, outputs, side effects, preserved public names).
-- Run native build/typecheck and external-seam tests on unmodified code; record pre-existing failures separately from regressions.
-- **Weak or mock-only coverage:** Before cutting an untested or mock-only seam, add a focused external-seam characterization or differential test (capturing pre-edit outputs across boundary inputs to compare post-edit) and confirm it runs green on unmodified code. If tests cannot run, downgrade that candidate to a Proposal.
+- State the external contract concisely for non-trivial **seams** (inputs, outputs, side effects, preserved public names).
+- Run native build/typecheck and external-**seam** tests on unmodified code; record pre-existing failures separately.
+- **Weak or mock-only coverage:** add a focused characterization or differential test at the external **seam** asserting observable outputs on real boundary inputs (no new mocks or tautologies), and confirm it passes before editing. If tests cannot run, downgrade to a Proposal.
 
-*Done when:* baseline checks and every added characterization or differential test pass on unmodified code.
+*Done when:* baseline checks and added characterization tests run green on unmodified code.
 
 ## 2. One theme per pass & atomic zero residue
 
-- Apply one coherent seam or theme per verified pass rather than entangling unrelated layers in a single unverified batch. Keep a cut only when behavior and checks stay equal or stronger with fewer moving parts (**simpler wins**).
-- Delete each cut's full footprint atomically: orphaned types, DTOs, aliases, re-exports, mock-only interfaces, mocks, test hooks, dead config or env keys (once Wire and Dynamic Discovery hazards are cleared), empty files, and stale comments.
-- **Replace, don't layer:** delete white-box delegation and mock-choreography tests; preserve or re-target observable-contract assertions onto the surviving seam.
-- On rollback, revert only your own hunks so unrelated workspace edits remain untouched.
+- Land one coherent **seam** or theme per verified pass; keep a cut only when checks stay green with fewer moving parts.
+- Delete each cut's full **residue** atomically: orphaned types and wrappers, mock-only **seams** and test hooks, dead config/env keys (after clearing Wire and Dynamic Discovery hazards), empty files, stale comments.
+- **Replace, don't layer:** delete white-box delegation and mock-choreography tests; re-target observable-contract assertions onto the surviving **seam**.
+- On rollback, revert only your own hunks, leaving unrelated edits untouched.
 
-*Done when:* each pass is verified before starting the next, and every cut leaves zero orphaned symbols or dead tests behind.
+*Done when:* each pass is verified before the next and leaves zero **residue**.
 
 ## 3. Equivalence proof & blocked-check escape hatch
 
-- Run native build/typecheck, static checks, native validators (for scripts, CI, and infra), and external-seam tests. Keep every existing behavioral assertion passing intact through the surviving seam (no skipped tests, weakened assertions, or new mocks to force green).
-- If a check appears wrong, flaky, or unreachable — or a rule blocks the cut — stop and report the block or downgrade the item to a Proposal rather than working around it.
-- Search the entire repository (source, tests, configs, CI, IaC, API schemas, docs) for every removed symbol, env var, config key, metric, and error code.
+- Run native build/typecheck, static checks, native validators (scripts, CI, infra), and external-**seam** tests. Every pre-existing behavioral assertion must pass unmodified through the surviving **seam** (no skipped tests, weakened assertions, or new mocks).
+- If a check looks wrong, flaky, or unreachable, or a rule blocks the cut, stop and report the block or downgrade to a Proposal.
+- Search the whole repo (source, tests, configs, CI, IaC, schemas, docs) for every removed symbol, env var, config key, metric, and error code.
 
-*Done when:* all checks pass on the final state and whole-repo search returns zero lingering references to any removed identifier.
+*Done when:* all checks run green on the final state (observed output) and repo-wide search finds zero references to removed identifiers.
 
 ## 4. Independent diff & guard audit
 
-After the final pass passes Step 3, dispatch a subagent with a **fresh context window** to audit `git diff` against the surrounding files. Pass `git diff`, relevant file paths, and the Removal Hazards section from [`SKILL.md`](SKILL.md) in full — omit your rationale for the edits so the reviewer evaluates independently.
+After Step 3 passes, dispatch a **fresh-context** subagent to audit `git diff` and new untracked test files (`git ls-files --others --exclude-standard`) against surrounding files. Pass the diff, new test paths, relevant files, and **Removal Hazards** from [`SKILL.md`](SKILL.md) in full. Omit your edit rationale.
 
-Subagent brief: *"Account for every removed branch, guard, condition, error mapping, and hazard surface in this diff. Each removal must be provably dead, superseded by a named surviving owner or native primitive, or explicitly approved by the user. Flag every unexplained or unsafe drop with file and line evidence."*
+Subagent brief: *"Account for every removed branch, guard, condition, error mapping, and hazard surface. Each removal must be provably dead, superseded by a named surviving owner or native primitive, or user-approved. Check that new tests assert observable seam behavior rather than mocks or tautologies. Flag unexplained drops or weak tests with file:line evidence."*
 
-Fix or restore any unexplained drop and re-run Step 3. *(If the harness does not support subagents, perform this exact audit directly against `git diff`.)*
+Fix or restore flagged drops or weak tests and re-run Step 3. *(Without subagents, run this audit directly.)*
 
-*Done when:* every removed branch, guard, condition, and error mapping in the final diff is accounted for. Return to Step 4 of [`SKILL.md`](SKILL.md) to report.
+*Done when:* every removed guard, branch, mapping, and new test is accounted for.
+
+## 5. Surgical report
+
+Use the Audit report sections from [`SKILL.md`](SKILL.md) with mode `Applied`, omitting Top Recommendation, adding atomic **residue** removed under **Proposals & Residue**, and replacing Evidence & Unverified with **Verification & Unverified** (baseline and final checks run, repo-wide search, diff-audit verdict, and unverified gaps).

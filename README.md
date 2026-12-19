@@ -17,7 +17,7 @@ Meanwhile, read-only architecture reviewers diagnose problems without executing 
 
 - **Top-down `L1 → L6` sweep** (Runtime & Config → Modules & Boundaries → Types & Interfaces → Dependencies & Wrappers → Build/CI/Scripts/Tests → Functions & State), pairing every over-engineering smell with its **load-bearing false-positive twin**.
 - **Four-step falsifiable Decision Gate** grounded in Chesterton's Fence, the Deletion Test, Native-First reuse, Ousterhout's Deep Modules (with **Relocate-then-Collapse** so a single metric or transaction doesn't freeze a bloated wrapper), and Hickey's Decomplecting (converging **Split Truth** at 2 while refusing to merge independent domain policies).
-- **6-class Removal Hazards checklist**, characterization-first safety for weak or mock-only coverage, atomic **Zero Residue** cleanup, and a **`dropped-rule` diff audit** before sign-off.
+- **6-class Removal Hazards checklist**, characterization and differential-test safety for weak or mock-only coverage, **one-theme-per-pass** verified cuts (**simpler wins**), atomic **Zero Residue** cleanup, a **`dropped-rule` diff audit**, and an explicit escape hatch when a check or rule blocks the cut.
 - **Four explicit verdicts:** `Delete`, `Replace with Native`, `Collapse / Converge`, and `Keep Load-Bearing` (plus a mandatory **Kept — Load-Bearing** report section that proves restraint).
 
 ## Pair with `grounded-agents`

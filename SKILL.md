@@ -45,12 +45,12 @@ Route every candidate through four steps to one verdict: **`Delete`**, **`Replac
    Consumers: Active (live prod, CI, build) | Support-only (mock tests, unused wrappers, dead
               scripts) | Uncertain (possible external/wire/DB/reflection/IaC/env).
    Check Hazards #1–#6.
-   ├── Consumers of this candidate are Uncertain, OR rationale/behavior is UNEXPLAINED and a
+   ├── Consumers of this candidate are Uncertain, OR rationale/behavior is unexplained and a
    │   specific plausible Hazard (#1–#6) cannot be falsified?
    │   └── KEEP LOAD-BEARING (Keep + Flag; vague "might be needed" fails — clear the fence
    │       when consumers are closed/inspectable and behavior is understood)
    └── Otherwise: record known real invariants from Hazards #1–#6 as Preservation Constraints
-       (do NOT freeze the shell prematurely) ──▶ Step 2
+       (do not freeze the shell prematurely) ──▶ Step 2
 
 2. LIVE CONSUMER & DELETION TEST
    Deleting it breaks zero requirements, loses zero Preservation Constraints, and scatters zero
@@ -68,13 +68,13 @@ Route every candidate through four steps to one verdict: **`Delete`**, **`Replac
    (a) Shallow shell (Relocate-then-Collapse): pass-through layer, mock-only interface (1 prod
        impl, no external wall), zero-translation adapter, lockstep stereotype split, or 1-caller
        fragment. Can it inline into its surviving owner while relocating any Preservation
-       Constraint into that SINGLE owner with identical external names, order, and semantics?
-   (b) Split Truth (Rule of 2 vs. Hickey Anti-DRY): 2+ copies or shadow state of the SAME
-       domain invariant (same owner & reason to change) → converge onto one owner. NEVER merge
-       similar code serving INDEPENDENT domain policies or lifecycles (even at 3+, never via
+       Constraint into that single owner with identical external names, order, and semantics?
+   (b) Split Truth (Rule of 2 vs. Hickey Anti-DRY): 2+ copies or shadow state of the same
+       domain invariant (same owner & reason to change) → converge onto one owner. Do not merge
+       similar code serving independent domain policies or lifecycles (even at 3+, never via
        mode-flag matrices or utils dumping grounds; share only policy-free primitives lacking
        in stdlib).
-   ├── Passes (a) or (b) AND keeps failure paths readable ──▶ COLLAPSE / CONVERGE
+   ├── Passes (a) or (b) and keeps failure paths readable ──▶ COLLAPSE / CONVERGE
    └── Hides real policy/state/recovery behind a narrow seam, guards an external dependency
        wall, or relocation/merging scatters invariants or entangles policies ──▶ KEEP LOAD-BEARING
 ```
@@ -107,12 +107,12 @@ Check before cutting; carry confirmed surviving invariants into Gate Step 1 as P
 
 1. **Top-Down Sweep & Gate:** Walk `L1 → L6` from entrypoints inward using Altitude, the Gate, and Hazards #1–#6. **Diagnostic Audit stops here and reports** (no edits, builds, or mutating tests).
 2. **Baseline, Worktree Safety & Characterization-First (Surgical Mode, Before First Edit):**
-   - Run native build/typecheck and seam tests; record pre-existing failures separately from regressions.
-   - **Weak or mock-only coverage:** Before cutting an untested or mock-only seam, add a focused external-seam characterization test passing pre- and post-edit; if tests cannot run, downgrade to a Proposal.
+   - For non-trivial seams, state the current external contract in 2–4 lines (inputs, outputs, side effects, preserved public names). Run native build/typecheck and seam tests; record pre-existing failures separately from regressions.
+   - **Weak or mock-only coverage:** Before cutting an untested or mock-only seam, add a focused external-seam characterization or differential test (capturing pre-edit outputs across boundary inputs to compare post-edit) passing before and after; if tests cannot run, downgrade to a Proposal.
    - On rollback, revert only your own hunks — never `git restore` or `git checkout --` dirty files with unrelated user edits.
-3. **Atomic Zero Residue:** Delete each cut's full footprint together — orphaned types, DTOs, aliases, re-exports, mock-only interfaces, mocks, test hooks, dead flags/keys (after Hazards #1–#2), empty files, and stale comments. **Replace, don't layer:** delete white-box delegation/mock-choreography tests; preserve or re-target observable-contract assertions onto the surviving seam.
+3. **One Theme per Pass & Atomic Zero Residue:** Apply one coherent seam or theme per verified pass rather than entangling unrelated levels in one unverified batch; keep a cut only when behavior and checks stay equal or stronger with fewer moving parts (**simpler wins**). Within each cut, delete its full footprint atomically — orphaned types, DTOs, aliases, re-exports, mock-only interfaces, mocks, test hooks, dead flags/keys (after Hazards #1–#2), empty files, and stale comments. **Replace, don't layer:** delete white-box delegation/mock-choreography tests; preserve or re-target observable-contract assertions onto the surviving seam.
 4. **Equivalence Proof & `dropped-rule` Audit:**
-   - Run native build/typecheck, static checks, and external-seam tests (native validators for scripts/CI/infra). Never weaken assertions, skip tests, or add mocks to pass.
+   - Run native build/typecheck, static checks, and external-seam tests (native validators for scripts/CI/infra). Never weaken assertions, skip tests, or add mocks to pass. If a check appears wrong, flaky, or unreachable—or a rule blocks the cut—stop and report the block or downgrade to a Proposal instead of working around it.
    - Whole-repo grep (source, tests, configs, CI, IaC, OpenAPI/proto, docs) for every removed symbol, env var, config key, metric, and error code.
    - **`dropped-rule` diff audit:** check every removed branch, guard, condition, and error mapping in the diff — must be dead, superseded by a stronger native primitive/owner, or explicitly authorized by the user, never silently dropped.
    - Separate directly verified checks from **Unverified** items (cross-repo callers, live DB rows, external alerts, unrunnable suites).

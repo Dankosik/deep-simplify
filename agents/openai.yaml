@@ -1,6 +1,6 @@
 interface:
   display_name: "Deep Simplify"
-  short_description: "Audit code or architecture for accidental complexity and safely subtract it while proving equivalence"
+  short_description: "Audit and safely subtract accidental complexity"
   default_prompt: "Use $deep-simplify on this diff or module to subtract accidental complexity while proving equivalence (audit first if broad)."
 policy:
   allow_implicit_invocation: false

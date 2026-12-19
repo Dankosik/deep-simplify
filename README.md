@@ -15,9 +15,9 @@ Meanwhile, read-only architecture reviewers diagnose problems without executing 
 
 `deep-simplify` closes both gaps in two compact, self-contained Markdown files (`SKILL.md` for audit and triage, and `SURGICAL.md` loaded progressively only when editing — zero scripts, zero dependencies):
 
-- **Top-down six-layer sweep** (Runtime & Config → Modules & Boundaries → Types & Interfaces → Dependencies & Wrappers → Build/CI/Scripts/Tests → Functions & State), pairing every over-engineering smell with its **load-bearing twin**, while respecting repo ADRs, `GLOSSARY.md`, and coding standards.
-- **Four-step falsifiable Decision Gate** grounded in Chesterton's Fence, the Deletion Test, Native-First reuse, Ousterhout's Deep Modules (with **relocate-then-collapse** so a single metric or transaction doesn't freeze a bloated wrapper), and Hickey's Decomplecting (converging duplicated invariants at 2 while keeping independent domain policies separate).
-- **6-class Removal Hazards checklist**, characterization and differential-test safety for weak or mock-only coverage, **one-theme-per-pass** verified cuts, atomic **zero residue** cleanup, a **fresh-context subagent diff & guard audit** (eliminating self-grading bias), and an explicit escape hatch when a check or rule blocks the cut.
+- **Top-down six-layer sweep** (Runtime & Config → Modules & Layers → Types & Interfaces → Dependencies & Wrappers → Build/CI/Scripts/Tests → Functions & State), pairing every over-engineering smell with its **load-bearing twin**, while respecting repo ADRs, `GLOSSARY.md`, and coding standards.
+- **Four-step falsifiable Decision Gate** grounded in Chesterton's Fence, the Deletion Test, Native-First reuse, Ousterhout's Deep Modules (with **relocate-then-collapse** and dependency-aware seam discipline so a single metric or transaction doesn't freeze a bloated wrapper), and Hickey's Decomplecting (converging duplicated invariants at 2 while keeping independent domain policies separate).
+- **6-class Removal Hazards checklist**, tight **red-capable** characterization and differential-test safety for weak or mock-only coverage, **one-theme-per-pass** verified cuts, atomic **zero residue** cleanup, a **fresh-context-window subagent diff & guard audit** (eliminating self-grading bias), and an explicit escape hatch when a check or rule blocks the cut.
 - **Explicit verdicts:** `Delete`, `Replace with Native`, `Collapse`, `Converge`, `Keep`, and `Keep (Flagged)` (plus a mandatory **Kept (Load-Bearing)** report section that proves restraint).
 
 ## Pair with `grounded-agents`
@@ -36,7 +36,7 @@ It uses a **risk-tiered default** with progressive disclosure (`SURGICAL.md` is 
 - **Read-only requests** (`audit`, `inspect`, `plan`, or no-edit intent): read-only audit; stops before any edits or builds.
 - **Narrow target** (diff, PR, or focused slice with runnable tests and edit intent): sweeps, then loads `SURGICAL.md` to execute, verify, and report.
 - **Broad target** (module, subsystem, whole repo, or unrunnable tests): audits first with a **Top Recommendation** and confirms the slice with the user before loading `SURGICAL.md`.
-- **Clean safety boundaries:** uncertain external consumers or unexplained hazards stay **`Keep (Flagged)`** as Open Questions; known-safe cuts touching shared manifests, public APIs, active fault paths, destructive migrations, or untestable seams are reported as **Proposals** for user confirmation.
+- **Clean safety boundaries:** uncertain external consumers or unexplained hazards stay **`Keep (Flagged)`** as Open Questions; known-safe cuts hitting **one-way doors** (shared manifests, public APIs, active fault paths, destructive migrations, untestable seams, or out-of-scope root causes) are reported as **Proposals** for user confirmation.
 
 ## Quick start
 
@@ -68,13 +68,13 @@ Use deep-simplify to inspect packages/webhooks for unnecessary layers, wrappers,
 
 ## What's inside
 
-- [SKILL.md](SKILL.md) — Canonical vocabulary, steps-first workflow (scope/mode & Proposal boundaries, top-down sweep with fresh-context exploration brief, 4-step Decision Gate, Audit report & Top Recommendation), top-down layer table, and 6 Removal Hazards.
-- [SURGICAL.md](SURGICAL.md) — Disclosed edit & verification protocol loaded only in Surgical mode: contract snapshot, baseline & characterization/differential tests, one-theme-per-pass atomic zero residue, equivalence proof with blocked-check escape hatch, fresh-context subagent diff & guard audit, and Surgical report.
+- [SKILL.md](SKILL.md) — Canonical vocabulary (including **one-way doors** and **locality**), steps-first workflow (scope/mode, top-down sweep with fresh-context-window discovery brief, 4-step Decision Gate with dependency-aware collapsing, Audit report & Top Recommendation), top-down layer table, and 6 Removal Hazards.
+- [SURGICAL.md](SURGICAL.md) — Disclosed edit & verification protocol loaded only at Step 4 in Surgical mode: contract snapshot, baseline & tight red-capable characterization/differential tests, one-theme-per-pass atomic zero residue, equivalence proof with blocked-check escape hatch, fresh-context-window subagent diff & guard audit, and self-contained Surgical report.
 - [agents/openai.yaml](agents/openai.yaml) — Codex/OpenAI agent descriptor pinning `allow_implicit_invocation: false`.
 
 ## Credits and inspiration
 
-Built using the [intent-first-instructions](https://github.com/Dankosik/intent-first-instructions) craft. Draws on John Ousterhout's *A Philosophy of Software Design*, Rich Hickey's *Simple Made Easy*, Chesterton's Fence, Emil Kowalski's `remove-animations` subtraction archetype, Matt Pocock's `codebase-design`, `code-review`, and `writing-for-agents`, and failure-mode analysis from OSS tools including `tt-a1i/simplify-codebase`, `Yevanchen/reclaim-code-entropy`, `agent-sh/deslop`, and `peteromallet/desloppify`.
+Built using the [intent-first-instructions](https://github.com/Dankosik/intent-first-instructions) craft. Draws on John Ousterhout's *A Philosophy of Software Design*, Rich Hickey's *Simple Made Easy*, Chesterton's Fence, Emil Kowalski's `remove-animations` subtraction archetype, Matt Pocock's `codebase-design`, `code-review`, `diagnosing-bugs`, `grilling`, `pr`, and `writing-for-agents`, and failure-mode analysis from OSS tools including `tt-a1i/simplify-codebase`, `Yevanchen/reclaim-code-entropy`, `agent-sh/deslop`, and `peteromallet/desloppify`.
 
 ## License
 

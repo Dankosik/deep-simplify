@@ -9,16 +9,16 @@ A language-agnostic, user-invoked skill for auditing existing code and architect
 AI coding agents (and brownfield codebases) fail in two opposite directions when asked to "simplify":
 
 1. **Cosmetic timidity:** Diff-polishers like `/simplify` or style cleanups rename variables, flatten an `if`, or tidy imports while leaving the real architectural fat untouched — speculative caches and queues, 4-layer pass-through onions, mock-only interfaces, custom wrappers over stdlib, dead feature flags, and wrapper scripts around native CLIs.
-2. **Destructive simplification & over-DRY:** Aggressive "cleanups" blindly delete Chesterton's Fences — breaking `old-writer ↔ new-reader` wire compatibility, reordering fail-closed auth checks, collapsing transaction boundaries, silently dropping uncovered edge-case guards (`dropped-rule`), or merging visually similar but independent domain policies into flag-driven shared helpers.
+2. **Destructive simplification & over-DRY:** Aggressive "cleanups" blindly delete Chesterton's Fences — breaking `old-writer ↔ new-reader` wire compatibility, reordering fail-closed auth checks, collapsing transaction boundaries, silently dropping uncovered edge-case guards, or merging visually similar but independent domain policies into flag-driven shared helpers.
 
 Meanwhile, read-only architecture reviewers diagnose problems without executing the cut, cleaning up orphaned residue, or proving equivalence against real tests.
 
-`deep-simplify` closes both gaps in one compact, self-contained Markdown file (`SKILL.md`, zero scripts, zero dependencies):
+`deep-simplify` closes both gaps in two compact, self-contained Markdown files (`SKILL.md` for audit and triage, and `SURGICAL.md` loaded progressively only when editing — zero scripts, zero dependencies):
 
-- **Top-down `L1 → L6` sweep** (Runtime & Config → Modules & Boundaries → Types & Interfaces → Dependencies & Wrappers → Build/CI/Scripts/Tests → Functions & State), pairing every over-engineering smell with its **load-bearing false-positive twin**.
-- **Four-step falsifiable Decision Gate** grounded in Chesterton's Fence, the Deletion Test, Native-First reuse, Ousterhout's Deep Modules (with **Relocate-then-Collapse** so a single metric or transaction doesn't freeze a bloated wrapper), and Hickey's Decomplecting (converging **Split Truth** at 2 while refusing to merge independent domain policies).
-- **6-class Removal Hazards checklist**, characterization and differential-test safety for weak or mock-only coverage, **one-theme-per-pass** verified cuts (**simpler wins**), atomic **Zero Residue** cleanup, a **`dropped-rule` diff audit**, and an explicit escape hatch when a check or rule blocks the cut.
-- **Four explicit verdicts:** `Delete`, `Replace with Native`, `Collapse / Converge`, and `Keep Load-Bearing` (plus a mandatory **Kept — Load-Bearing** report section that proves restraint).
+- **Top-down six-layer sweep** (Runtime & Config → Modules & Boundaries → Types & Interfaces → Dependencies & Wrappers → Build/CI/Scripts/Tests → Functions & State), pairing every over-engineering smell with its **load-bearing twin**, while respecting repo ADRs, `GLOSSARY.md`, and coding standards.
+- **Four-step falsifiable Decision Gate** grounded in Chesterton's Fence, the Deletion Test, Native-First reuse, Ousterhout's Deep Modules (with **relocate-then-collapse** so a single metric or transaction doesn't freeze a bloated wrapper), and Hickey's Decomplecting (converging duplicated invariants at 2 while keeping independent domain policies separate).
+- **6-class Removal Hazards checklist**, characterization and differential-test safety for weak or mock-only coverage, **one-theme-per-pass** verified cuts (**simpler wins**), atomic **zero residue** cleanup, a **fresh-context subagent diff & guard audit** (eliminating self-grading bias), and an explicit escape hatch when a check or rule blocks the cut.
+- **Explicit verdicts:** `Delete`, `Replace with Native`, `Collapse`, `Converge`, `Keep`, and `Keep (Flagged)` (plus a mandatory **Kept — Load-Bearing** report section that proves restraint).
 
 ## Pair with `grounded-agents`
 
@@ -31,11 +31,12 @@ Meanwhile, read-only architecture reviewers diagnose problems without executing 
 
 `deep-simplify` is **user-invoked by design** (`disable-model-invocation: true` in `SKILL.md` and `policy.allow_implicit_invocation: false` in `agents/openai.yaml`). It adds zero tokens to routine coding turns on supporting harnesses (Claude Code, Codex, Antigravity) and never triggers unsolicited refactors.
 
-It uses a **risk-tiered default** across Diagnostic Audit (read-only) and Surgical Simplification (edit + verify):
+It uses a **risk-tiered default** with progressive disclosure (`SURGICAL.md` is never loaded during read-only audits):
 
-- **Explicit verb wins:** read-only verb alone (`audit`/`inspect`/`plan`) → read-only Diagnostic Audit; explicit edit request (`simplify`/`prune`/`collapse`, or mixed *"audit and simplify"*) on a narrow/bounded target → Surgical edit + verify (on a whole repo or broad/unbounded target → Audit first).
-- **Bare invocation (no verb):** narrow diff/PR or ≤3 focused files with runnable tests → Surgical; broad module, package, subsystem, or when tests cannot run → Diagnostic Audit first, confirming before editing.
-- **Per-item safety downgrade:** inside Surgical mode, findings with uncertain external consumers, uncharacterizable weak coverage, or shared manifest/public-API/DB-migration blast radius are proposed rather than edited unilaterally.
+- **Read-only verbs alone** (`audit`, `inspect`, `plan`): read-only audit; stops before any edits or builds.
+- **Narrow target** (diff, PR, or focused slice with runnable tests): sweeps, then loads `SURGICAL.md` to execute and verify.
+- **Broad target** (module, subsystem, whole repo, or unrunnable tests): audits first and confirms the slice with the user before loading `SURGICAL.md`.
+- **Clean safety boundaries:** uncertain external consumers or unexplained hazards stay **`Keep (Flagged)`** as Open Questions; known-safe cuts touching shared manifests, public APIs, active fault paths, destructive migrations, or untestable seams are reported as **Proposals** for user confirmation.
 
 ## Quick start
 
@@ -67,12 +68,13 @@ Use deep-simplify to inspect packages/webhooks for unnecessary layers, wrappers,
 
 ## What's inside
 
-- [SKILL.md](SKILL.md) — Operating posture, risk-tiered modes, 4 hard rules, Altitude + 4-step Decision Gate, paired `L1 → L6` taxonomy, 6 Removal Hazards, execution/verification protocol (`dropped-rule` audit), and report schema.
+- [SKILL.md](SKILL.md) — Canonical vocabulary, steps-first workflow (mode selection, top-down sweep with fresh-context exploration, 4-step Decision Gate, report requirements), top-down layer table, and 6 Removal Hazards.
+- [SURGICAL.md](SURGICAL.md) — Disclosed edit & verification protocol loaded only in Surgical mode: contract snapshot, baseline & characterization/differential tests, one-theme-per-pass atomic zero residue, equivalence proof with blocked-check escape hatch, and fresh-context subagent diff & guard audit.
 - [agents/openai.yaml](agents/openai.yaml) — Codex/OpenAI agent descriptor pinning `allow_implicit_invocation: false`.
 
 ## Credits and inspiration
 
-Built using the [intent-first-instructions](https://github.com/Dankosik/intent-first-instructions) craft. Draws on John Ousterhout's *A Philosophy of Software Design*, Rich Hickey's *Simple Made Easy*, Chesterton's Fence, Emil Kowalski's `remove-animations` subtraction archetype, Matt Pocock's `codebase-design` and `writing-for-agents`, and failure-mode analysis from OSS tools including `tt-a1i/simplify-codebase`, `Yevanchen/reclaim-code-entropy`, `agent-sh/deslop`, and `peteromallet/desloppify`.
+Built using the [intent-first-instructions](https://github.com/Dankosik/intent-first-instructions) craft. Draws on John Ousterhout's *A Philosophy of Software Design*, Rich Hickey's *Simple Made Easy*, Chesterton's Fence, Emil Kowalski's `remove-animations` subtraction archetype, Matt Pocock's `codebase-design`, `code-review`, and `writing-for-agents`, and failure-mode analysis from OSS tools including `tt-a1i/simplify-codebase`, `Yevanchen/reclaim-code-entropy`, `agent-sh/deslop`, and `peteromallet/desloppify`.
 
 ## License
 

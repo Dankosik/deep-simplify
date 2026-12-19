@@ -1,126 +1,86 @@
 ---
 name: deep-simplify
-description: >-
-  Audit existing code and architecture for over-engineering and safely subtract
-  accidental complexity while preserving external contracts and proving
-  behavioral equivalence. Run only when explicitly requested to simplify or
-  audit complexity.
+description: Audit code or architecture for accidental complexity and safely subtract it while proving equivalence.
 disable-model-invocation: true
 license: MIT
 ---
 
 # Deep Simplify
 
-Subtract accidental complexity across code, runtime mechanisms, config, deps, scripts, and tests without changing external behavior.
+Subtract accidental complexity across runtime mechanisms, modules, types, dependencies, tooling, and control flow while preserving external contracts.
 
-## Operating Posture
+Complexity bears the burden of proof; deletion bears the burden of safety. **"Already simple and load-bearing — no changes needed"** is a first-class outcome.
 
-- **Defeat cosmetic timidity:** Complexity bears the burden of proof. Sweep top-down (`L1 → L6`) from runtime mechanisms and layers down to control flow. *"It's already there"*, *"clean architecture"*, *"tests mock it"*, and *"might need a second impl"* are not defenses. Out of scope: renames, formatting, or code-golf (`if/else` → nested ternary) removing zero concepts, states, branches, layers, or deps.
-- **Defeat destructive simplification:** Fewer lines are not simpler. Never guess-delete unexplained fences, merge independent policies into flag-driven helpers, or weaken external contracts. **"Already simple and load-bearing — no changes needed"** is a first-class outcome.
+## Vocabulary
 
-## Operating Modes
+Use these terms consistently across exploration, verdicts, and reports:
 
-**Action** (`Diagnostic Audit` read-only vs. `Surgical` edit + verify) × **Scope** (`Diff / PR` changed files + immediate seams vs. `Module / Subsystem` traced from entrypoints inward).
+- **Seam:** The external boundary callers and tests cross.
+- **Invariant:** A real contract, ordering constraint, failure mode, or operational guarantee that must hold after a cut.
+- **Load-bearing:** Code or machinery whose removal breaks a requirement, drops an invariant, or scatters complexity across active callers.
+- **Shallow shell:** A pass-through layer, mock-only interface (one production implementation, no external seam), zero-translation adapter, lockstep stereotype split, or single-caller fragment.
+- **Chesterton's Fence:** The reconstructed reason a mechanism exists, drawn from callers, tests, git history, ADRs, and failure modes.
 
-1. **Explicit verb wins:** read-only alone (`audit`, `inspect`, `plan`) → **Audit**; edit (`simplify`, `prune`, `collapse`, or mixed *"audit and simplify"*) on a bounded target → **Surgical**, on a whole repo or unbounded target → **Audit first** (ranked plan + confirm slice).
-2. **Bare invocation:** narrow diff/PR or ≤3 focused files with runnable tests → **Surgical**; broad module/subsystem or unrunnable tests → **Audit first** and confirm before editing (clean tree with no target → ask scope or Audit).
-3. **Safety downgrade (in Surgical):** report findings with `Uncertain` consumers, uncharacterizable weak coverage, or Hard Rule #4 blast radius as Proposals instead of editing unilaterally.
+## Process
 
-## Hard Rules
+### 1. Choose mode and boundaries
 
-1. **Only subtract or simplify.** No new features, unrelated refactors, speculative abstractions, or style-only churn.
-2. **Chesterton's Fence and Hazards #1–#6 first** (Gate Step 1).
-3. **Preserve external contracts and prove equivalence** — never weaken tests or drop uncovered branches (Protocol Step 4).
-4. **Confirm irreversible or contract-changing mutations:** propose — never unilaterally execute — dropping packages from shared manifests/lockfiles (`package.json`, `Cargo.toml`, `go.mod`, `pyproject.toml`), breaking or narrowing public/external APIs (including exported optional parameters), altering active fault-path behavior (e.g., removing an unsafe non-idempotent retry), or authoring destructive DB migrations unless explicitly authorized.
+- **Read-only verbs alone** (`audit`, `inspect`, `plan`): complete Steps 2–3 and report; stop before any edits, builds, or mutating commands.
+- **Narrow target** (diff, PR, or focused slice with runnable tests): complete Steps 2–3, then execute Surgical mode in Step 4.
+- **Broad target** (module, subsystem, whole repo, or unrunnable tests): complete Steps 2–3 as a read-only audit and confirm the target slice with the user before entering Surgical mode. On a clean tree with no target, ask the user for scope.
+- **Proposal-only cuts:** Report the following as Proposals requiring explicit user confirmation rather than editing unilaterally: dropping packages from shared dependency manifests or lockfiles, breaking or narrowing public/external APIs (including exported optional parameters), altering active fault-path behavior (such as removing an unsafe non-idempotent retry), or authoring destructive schema migrations.
 
-## The Decision Gate
+### 2. Sweep top-down and reconstruct context
 
-**Altitude check:** Before trimming a local branch, flag, or bandaid, step up one level for an enclosing dual path, shallow wrapper, or split owner; report out-of-scope redesigns as Proposals without expanding scope.
+- Read repo ADRs, domain glossaries (`GLOSSARY.md`), and documented coding standards first. Treat documented architectural decisions as load-bearing; flag an ADR conflict only when concrete friction warrants proposing to reopen it.
+- For a broad module or long session, dispatch a subagent with a **fresh context window** (passing the target scope plus the Top-Down Layers and Removal Hazards below) to trace entrypoints inward and gather evidence (callers, tests, git history, configs, IaC). Use `git log` hotspots to order a broad survey while still inspecting cold, dormant layers for dead shims and zombie flags.
+- Sweep top-down through the layers below — from runtime mechanisms and architecture down to local control flow. Before trimming a local branch, flag, or bandaid, zoom out one level for an enclosing dual path, shallow shell, or split owner; report out-of-scope root causes as Proposals without widening scope.
+- *Done when:* every entrypoint in scope is traced across all layers, and every candidate has concrete consumer evidence — **Active** (live production, CI, build), **Support-only** (mock tests, unused wrappers, dead scripts), or **Uncertain** (possible external, wire, DB, reflection, IaC, or env consumers) — plus a reconstructed Chesterton's Fence.
 
-Route every candidate through four steps to one verdict: **`Delete`**, **`Replace with Native`**, **`Collapse / Converge`**, or **`Keep Load-Bearing`**.
+### 3. Route every candidate through the Gate
 
-```text
-1. CHESTERTON'S FENCE, CONSUMERS & PRESERVATION CONSTRAINTS
-   Reconstruct WHY it exists (callers, tests, comments/ADRs, git history, failure modes).
-   Consumers: Active (live prod, CI, build) | Support-only (mock tests, unused wrappers, dead
-              scripts) | Uncertain (possible external/wire/DB/reflection/IaC/env).
-   Check Hazards #1–#6.
-   ├── Consumers of this candidate are Uncertain, OR rationale/behavior is unexplained and a
-   │   specific plausible Hazard (#1–#6) cannot be falsified?
-   │   └── KEEP LOAD-BEARING (Keep + Flag; vague "might be needed" fails — clear the fence
-   │       when consumers are closed/inspectable and behavior is understood)
-   └── Otherwise: record known real invariants from Hazards #1–#6 as Preservation Constraints
-       (do not freeze the shell prematurely) ──▶ Step 2
+Limit scope to subtraction: every cut must eliminate at least one concept, state, branch, layer, or dependency. *"It's already there"*, *"clean architecture"*, *"tests mock it"*, and *"might need a second implementation"* carry zero weight on their own; equally, zero grep hits alone never proves code is unused. Route every candidate in order to one verdict:
 
-2. LIVE CONSUMER & DELETION TEST
-   Deleting it breaks zero requirements, loses zero Preservation Constraints, and scatters zero
-   invariants across Active callers? (e.g., Active = 0 or Support-only)
-   ├── YES ──▶ DELETE
-   └── NO  ──▶ Step 3
+1. **Chesterton's Fence & Hazards:** Check the Removal Hazards below against the reconstructed fence and consumers. If consumers are **Uncertain**, or behavior is unexplained and a plausible hazard cannot be falsified → **`Keep (Flagged)`** (state what evidence would clear the fence; vague *"might be needed"* fails when consumers are inspectable and behavior is understood). Otherwise record the candidate's real invariants and continue.
+2. **Deletion Test:** If removing it breaks zero requirements, loses zero invariants, and scatters zero logic across active callers (for example, zero active callers or support-only consumers) → **`Delete`**.
+3. **Native-First:** If a language, stdlib, database, or platform primitive — or an already-installed dependency at the repo's actual version — provides equal or stronger failure, timeout, and cancellation semantics while keeping every invariant intact without scattering callers → **`Replace with Native`** (manifest/lockfile drops stay **Proposal-only**).
+4. **Deepen & Converge:**
+   - *Shallow shell (relocate-then-collapse):* inline it into its surviving owner when every real invariant (metrics, transactions, auth, error mapping) moves intact into that single owner with identical external names, ordering, and semantics, keeping failure paths readable → **`Collapse`**.
+   - *Duplicated invariant:* converge two or more copies or shadow state enforcing the same invariant for the same owner → **`Converge`**. Keep independent domain policies separate even when their code looks identical (share only policy-free primitives missing from stdlib).
+   - Otherwise (hides real policy, state, or recovery behind a narrow seam; guards an external dependency seam; or collapsing scatters invariants or entangles policies) → **`Keep`**.
 
-3. NATIVE-FIRST GATE (stdlib / language / DB / platform → installed dep, repo's actual version)
-   Native primitive or installed dep gives equal/stronger failure, timeout, and cancellation
-   semantics while keeping all Preservation Constraints without caller scattering?
-   ├── YES ──▶ REPLACE WITH NATIVE (Hard Rule #4 for manifest/lockfile drops)
-   └── NO  ──▶ Step 4
+*Done when:* every candidate carries one verdict backed by named invariants, hazards cleared, or concrete Chesterton evidence.
 
-4. DEEP MODULE & DECOMPLECTING GATE (Ousterhout + Hickey)
-   (a) Shallow shell (Relocate-then-Collapse): pass-through layer, mock-only interface (1 prod
-       impl, no external wall), zero-translation adapter, lockstep stereotype split, or 1-caller
-       fragment. Can it inline into its surviving owner while relocating any Preservation
-       Constraint into that single owner with identical external names, order, and semantics?
-   (b) Split Truth (Rule of 2 vs. Hickey Anti-DRY): 2+ copies or shadow state of the same
-       domain invariant (same owner & reason to change) → converge onto one owner. Do not merge
-       similar code serving independent domain policies or lifecycles (even at 3+, never via
-       mode-flag matrices or utils dumping grounds; share only policy-free primitives lacking
-       in stdlib).
-   ├── Passes (a) or (b) and keeps failure paths readable ──▶ COLLAPSE / CONVERGE
-   └── Hides real policy/state/recovery behind a narrow seam, guards an external dependency
-       wall, or relocation/merging scatters invariants or entangles policies ──▶ KEEP LOAD-BEARING
-```
+### 4. Execute (Surgical only) and report
 
-## Top-Down Over-Engineering Sweep (`L1 → L6`)
+If editing, read [`SURGICAL.md`](SURGICAL.md) and complete every execution and verification gate before reporting.
 
-Sweep `L1 → L6` (`git log` hotspots may order a broad survey, never filter out dormant layers). A smell or zero grep hits is **not** deletion authority — every candidate must pass the Gate.
+Present a concise report covering:
 
-| Level | Accidental Complexity | Load-Bearing Twin — Keep |
+- **Verdict & Scope** — `Audit` or `Applied`, target scope, and overall verdict (including *"Already simple and load-bearing — no changes needed"*).
+- **Simplifications** — ordered top-down with location, verdict, invariants preserved, and hazards cleared. *(Omit when already simple.)*
+- **Kept — Load-Bearing (Required)** — preserved mechanisms with the invariant, Chesterton evidence, or policy independence that saved each, plus any `Keep (Flagged)` items as Open Questions. *(In Audit mode, if the user rejects a candidate for a non-obvious load-bearing reason, offer to record a short Chesterton comment or ADR so future reviews do not re-suggest it.)*
+- **Proposals & Residue** — proposal-only cuts, untestable seams, out-of-scope root causes, and (when applied) atomic cleanup removed. *(Omit if empty.)*
+- **Verification & Unverified** — checks run (or static evidence in Audit), whole-repo search and independent diff-audit outcomes, and an explicit list of what remains unverified (cross-repo callers, live DB rows, external alerts, unrunnable suites).
+
+## Top-Down Layers
+
+| Layer | Accidental Complexity | Load-Bearing Twin (Keep) |
 | --- | --- | --- |
-| **L1. Runtime & Config** | Speculative caches, queues, buses, workers; custom retries/locks duplicating platform or unsafe on non-idempotent ops; dead/constant flags & knobs. | Measured hot-path/rate-limit cache; bounded backpressure semaphore/queue; idempotent external retry budget; active runbook/IaC kill-switch. |
-| **L2. Modules & Boundaries** | Verbatim pass-through layers; lockstep stereotype splits (`types`/`validators`/`mappers`/`helpers`); dual paths, post-cutover shims, unused re-exports; Split Truth. | Thin DB tx, RLS session, or cross-aggregate atomicity owner; external dependency wall; dual path serving rolling-deploy or v1 traffic. |
-| **L3. Types & Interfaces** | Mock-only interfaces/traits/ABCs (1 prod impl, no external wall); invariant-free 1:1 DTOs/wrappers; zero-translation adapter chains; 1-impl registries/factories; builder/DI ceremony. | 1-impl adapter on external seam (DB, S3, network, clock); DTO stripping internal/PII/secret fields; newtype enforcing admission or redaction. |
-| **L4. Dependencies & Wrappers** | Thin wrappers re-exposing stdlib/HTTP/DB/logging without invariants; overlapping libs duplicating native primitives; homegrown parsers/pools/UUID/cron. | Adapter normalizing driver errors, timeouts, or auth headers at one seam; wrapper isolating a verified runtime/stdlib bug. |
-| **L5. Build, CI, Scripts & Tests** | Scripts wrapping native CLIs (`cargo`, `go`, `pnpm`, `pytest`, `tofu`); unit/mock/grep tests on scripts, CI, infra, or helpers; mock-choreography tests asserting internal calls. | Thin script closing a real multi-step CI/operator gap native CLI cannot express; external-seam contract/integration tests (preserve or re-target). |
-| **L6. Functions, Flow & State** | Manually synced shadow state; internal re-validation of proven types; dead branches/fallbacks; dead or mode-branching boolean flags; 1-caller fragments. | Fail-closed validation at an untrusted external boundary; explicit verbose error/cancellation flow (no code-golf); look-alike independent domain policies. |
+| **Runtime & Config** | Speculative caches, queues, buses, or workers; custom retries or locks duplicating the platform or unsafe on non-idempotent ops; dead or constant flags and knobs. | Measured hot-path or rate-limit cache; bounded backpressure mechanism; idempotent external retry budget; active runbook or IaC kill-switch. |
+| **Modules & Boundaries** | Verbatim pass-through layers; lockstep stereotype splits (`types`/`validators`/`mappers`/`helpers`); post-cutover shims, dead dual paths, unused re-exports; duplicated invariants. | Transaction or cross-aggregate atomicity owner; dual path serving active rolling deploys or supported legacy traffic. |
+| **Types & Interfaces** | Mock-only interfaces (one prod impl, no external seam); invariant-free 1:1 DTOs or wrappers; zero-translation adapter chains; single-impl registries, factories, or DI/builder ceremony. | Single-impl adapter isolating an external seam (DB, network, storage, clock); DTO enforcing redaction or boundary projection; newtype enforcing admission invariants. |
+| **Dependencies & Wrappers** | Thin wrappers re-exposing stdlib, HTTP, DB, or logging without adding invariants; overlapping libraries duplicating native primitives; homegrown parsers, pools, UUID, or cron. | Adapter normalizing driver errors, timeouts, or auth headers at one seam; wrapper isolating a verified runtime or stdlib bug. |
+| **Build, CI, Scripts & Tests** | Wrapper scripts around native build, test, or IaC CLIs; unit, mock, or grep tests on scripts, CI, infra, or internal helpers; mock-choreography tests asserting internal call sequences. | Thin script closing a real multi-step CI or operator gap native CLIs cannot express; external-seam contract and integration tests. |
+| **Functions, Flow & State** | Manually synced shadow state; internal re-validation of already-proven types; dead branches or fallbacks; dead or mode-branching boolean flags; single-caller fragments. | Fail-closed validation at an untrusted external seam; explicit readable error or cancellation flow; visually similar but independent domain policies. |
 
-## Removal Hazards (`#1–#6`)
+## Removal Hazards
 
-Check before cutting; carry confirmed surviving invariants into Gate Step 1 as Preservation Constraints:
+Check every candidate against these six failure classes during the Gate; record confirmed invariants before cutting:
 
-1. **Wire, Serialization & Persistence (`old-writer ↔ new-reader`):** Implicit bindings (`json`/`serde`/protobuf/GraphQL/ORM); "unused" fields/variants still in live DB rows, queues, caches, or rolling deploys; collapsing a DTO exposing internal/PII/secret fields.
-2. **Dynamic Discovery, Reflection & External Config:** DI/module scanning, `init()`, metaclasses/`__init_subclass__`, macros, dynamic `import()`, string-dispatched handlers, or env/config keys from external IaC/Helm/CI.
-3. **Fail-Closed Trust Boundaries & Redaction:** AuthN/AuthZ, tenant, rate-limit, CSRF, or body-size checks looking redundant downstream — reordering risks 403/404 oracles or DoS amplification; wrappers redacting secrets/PII in logs or `Debug`/`__repr__`/`toJSON`.
-4. **Concurrency, Cancellation, Transactions & Lifetimes:** Locks, bounded semaphores/queues, singleflight, deadlines/cancellation, defensive copies/aliasing across async handoffs, in-flight quiescence and late-callback teardown, idempotency keys, optimistic lock versions, and DB tx or pool/RLS session owners.
-5. **Observability & Operational Contracts:** Metric/label names, trace spans, structured log keys, error codes, `/healthz`/`/readyz` probes, and panic-recovery/audit middleware used by alerts or SLOs (relocate identically into the surviving owner, or keep).
-6. **Lifecycle, Init & Shutdown Ordering:** Import-time side effects, lazy/once init breaking cycles or duplicate calls, graceful drain and flush-before-close ordering.
-
-## Execution & Verification Protocol
-
-1. **Top-Down Sweep & Gate:** Walk `L1 → L6` from entrypoints inward using Altitude, the Gate, and Hazards #1–#6. **Diagnostic Audit stops here and reports** (no edits, builds, or mutating tests).
-2. **Baseline, Worktree Safety & Characterization-First (Surgical Mode, Before First Edit):**
-   - For non-trivial seams, state the current external contract in 2–4 lines (inputs, outputs, side effects, preserved public names). Run native build/typecheck and seam tests; record pre-existing failures separately from regressions.
-   - **Weak or mock-only coverage:** Before cutting an untested or mock-only seam, add a focused external-seam characterization or differential test (capturing pre-edit outputs across boundary inputs to compare post-edit) passing before and after; if tests cannot run, downgrade to a Proposal.
-   - On rollback, revert only your own hunks — never `git restore` or `git checkout --` dirty files with unrelated user edits.
-3. **One Theme per Pass & Atomic Zero Residue:** Apply one coherent seam or theme per verified pass rather than entangling unrelated levels in one unverified batch; keep a cut only when behavior and checks stay equal or stronger with fewer moving parts (**simpler wins**). Within each cut, delete its full footprint atomically — orphaned types, DTOs, aliases, re-exports, mock-only interfaces, mocks, test hooks, dead flags/keys (after Hazards #1–#2), empty files, and stale comments. **Replace, don't layer:** delete white-box delegation/mock-choreography tests; preserve or re-target observable-contract assertions onto the surviving seam.
-4. **Equivalence Proof & `dropped-rule` Audit:**
-   - Run native build/typecheck, static checks, and external-seam tests (native validators for scripts/CI/infra). Never weaken assertions, skip tests, or add mocks to pass. If a check appears wrong, flaky, or unreachable—or a rule blocks the cut—stop and report the block or downgrade to a Proposal instead of working around it.
-   - Whole-repo grep (source, tests, configs, CI, IaC, OpenAPI/proto, docs) for every removed symbol, env var, config key, metric, and error code.
-   - **`dropped-rule` diff audit:** check every removed branch, guard, condition, and error mapping in the diff — must be dead, superseded by a stronger native primitive/owner, or explicitly authorized by the user, never silently dropped.
-   - Separate directly verified checks from **Unverified** items (cross-repo callers, live DB rows, external alerts, unrunnable suites).
-
-## Report Format
-
-- **Verdict & Scope** — `Audit` or `Applied`, target scope, and verdict (including *"Already simple and load-bearing — no changes needed"*).
-- **Simplifications (`L1 → L6`)** — `| # | Location | Level | Verdict | Gate rationale & hazards cleared |`. *Omit when "Already simple".*
-- **Kept — Load-Bearing (Required)** — preserved mechanisms with the invariant, Chesterton evidence, or Hickey independence that saved each (plus unexplained fences with plausible hazards or `Uncertain` consumers as Open Questions).
-- **Zero Residue & Proposals** — atomic cleanup removed, plus downgraded weak-coverage items, out-of-scope Altitude root causes, and Hard Rule #4 proposals. *Omit if empty.*
-- **Verification & Unverified** — baseline/post-edit commands (or static/grep evidence in Audit mode), whole-repo grep, `dropped-rule` check, and explicit Unverified list.
+1. **Wire, serialization & persistence (`old-writer ↔ new-reader`):** Implicit wire or ORM bindings; "unused" fields or enum variants still present in live DB rows, queues, caches, or rolling deploys; collapsing a DTO in a way that exposes internal, PII, or secret fields.
+2. **Dynamic discovery & external config:** Runtime DI or module scanning, init hooks, reflection, macros, string-dispatched handlers, or env/config keys injected from external IaC, CI, or orchestration manifests.
+3. **Fail-closed trust boundaries & redaction:** AuthN/AuthZ, tenant isolation, rate-limit, CSRF, or body-size checks that look redundant downstream (reordering risks `403`/`404` oracles or DoS amplification); wrappers redacting secrets or PII in logs and debug or serialization hooks.
+4. **Concurrency, transactions & lifetimes:** Locks, bounded semaphores/queues, singleflight, deadlines/cancellation, defensive copies preventing aliasing across async handoffs, in-flight quiescence and late-callback teardown, idempotency keys, optimistic lock versions, and DB transaction or pooled/RLS session owners.
+5. **Observability & operational contracts:** Metric and label names, trace spans, structured log keys, error codes, health/readiness probes, and panic-recovery or audit middleware wired to alerts or SLOs (relocate identically into the surviving owner, or keep).
+6. **Lifecycle, init & shutdown ordering:** Import-time side effects, lazy/once initialization preventing import cycles or duplicate setup, and graceful drain or flush-before-close ordering.

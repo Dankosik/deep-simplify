@@ -31,7 +31,7 @@ Subtract accidental complexity across code, runtime mechanisms, config, deps, sc
 1. **Only subtract or simplify.** No new features, unrelated refactors, speculative abstractions, or style-only churn.
 2. **Chesterton's Fence and Hazards #1–#6 first** (Gate Step 1).
 3. **Preserve external contracts and prove equivalence** — never weaken tests or drop uncovered branches (Protocol Step 4).
-4. **Confirm irreversible shared mutations:** propose — never unilaterally execute — dropping packages from shared manifests/lockfiles (`package.json`, `Cargo.toml`, `go.mod`, `pyproject.toml`), public/external APIs, or destructive DB migrations unless explicitly authorized.
+4. **Confirm irreversible or contract-changing mutations:** propose — never unilaterally execute — dropping packages from shared manifests/lockfiles (`package.json`, `Cargo.toml`, `go.mod`, `pyproject.toml`), breaking or narrowing public/external APIs (including exported optional parameters), altering active fault-path behavior (e.g., removing an unsafe non-idempotent retry), or authoring destructive DB migrations unless explicitly authorized.
 
 ## The Decision Gate
 
